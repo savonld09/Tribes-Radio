@@ -99,6 +99,9 @@ h2{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif-condensed,sans-seri
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:18px;z-index:20}
 .modal.open{display:flex}
 .sheet{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px;position:relative}
+/* TC-45: big text / 200% zoom - popups fit the screen and scroll inside; long labels and emails wrap */
+.sheet{max-height:100%;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+.sheet .btn{white-space:normal}
 .sheet h3{font-family:'Bebas Neue',Impact,'Arial Narrow',sans-serif-condensed,sans-serif;font-size:32px;letter-spacing:1px;margin:0 0 6px;font-weight:400}
 .sheet p{color:var(--muted);margin:0 0 16px;line-height:1.5;font-size:15px}
 .sheet .x{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;background:var(--panel2);color:var(--muted)}

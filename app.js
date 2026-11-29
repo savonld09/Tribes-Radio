@@ -168,18 +168,34 @@ async function tune(st) {
     if (!navigator.onLine) return offlineNotice();
   if (!canPlay(st)) return openSubscribe(st);
   cur = st; retries = 0;
+  try { localStorage.setItem('tr_station', st.id); } catch (e) {} // TC-43: remember the last station
+  showStation(st, 'Live on ' + st.name, 'Tuning in…');
+  await start();
+}
+
+// Fills in the now-playing card for a station (used by tune and by restoring the last station)
+function showStation(st, label, title) {
   setAccent(st.color);
   $('#artName').textContent = st.name;
-  $('#npLabel').textContent = 'Live on ' + st.name;
+  $('#npLabel').textContent = label;
   $('#npStation').innerHTML = `<b>${esc(st.name)}</b> · ${esc(C.name)}`;
-  $('#npTitle').textContent = 'Tuning in…';
+  $('#npTitle').textContent = title;
   $('#npArtist').textContent = '';
   $('#miniTitle').textContent = st.name;
   $('#miniSub').textContent = C.name;
   setArt(null);
   renderStations();
   startNowPlaying();
-  await start();
+}
+
+// TC-43: on reopen, show the last station ready to play (no autoplay)
+function restoreStation() {
+  let id = null;
+  try { id = localStorage.getItem('tr_station'); } catch (e) {}
+  const st = id && C.stations.find(s => s.id === id);
+  if (!st) return;
+  cur = st;
+  showStation(st, 'Last played: ' + st.name, 'Press play');
 }
 
 async function start(auto) {
@@ -225,6 +241,7 @@ function softPause() {
 
 function togglePlay() {
   if (wantPlaying) return stop();
+  if (cur && !canPlay(cur)) return openSubscribe(cur);
   if (!cur) {
     const first = C.stations.find(canPlay) || C.stations[0];
     return tune(first);
@@ -554,5 +571,6 @@ window.addEventListener('pagehide', releaseStream);
 
 // ---------------------------------------------------------------- start
 renderStations();
+restoreStation();
 initAccounts();
 if (!navigator.onLine) offlineNotice();

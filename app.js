@@ -14,6 +14,10 @@ let wantPlaying = false;   // user pressed play (used for auto-reconnect)
 let retries = 0;
 let npTimer = null;
 let switching = false;     // true while changing the stream source
+let hbTimer = null;        // one-stream limit: 30-sec heartbeat
+let lastToken = null;      // last login token, used to release the slot on page close
+const SID = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)); // this tab's session id
+const PLAYING_ELSEWHERE = 'Playing on another device. Press play here to switch it to this device.';
 
 // ---------------------------------------------------------------- helpers
 function toast(msg) {
@@ -70,10 +74,65 @@ async function streamUrl(st) {
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
     if (!token) return null;
-    return `${C.streamGateUrl.replace(/\/$/, '')}/stream/${encodeURIComponent(st.id)}?token=${encodeURIComponent(token)}`;
+    return `${C.streamGateUrl.replace(/\/$/, '')}/stream/${encodeURIComponent(st.id)}?token=${encodeURIComponent(token)}&sid=${encodeURIComponent(SID)}`;
   }
   if (!st.stream) return null;
   return st.stream + (st.stream.includes('?') ? '&' : '?') + 't=' + Date.now(); // jump to the live point
+}
+
+// ---------------------------------------------------------------- one-stream limit (TC-33 to TC-38)
+// One paid stream per account. Pressing play takes over from the other device;
+// automatic reconnects don't, so two devices can't keep stealing it back.
+const gate = () => C.streamGateUrl.replace(/\/$/, '');
+const needsSlot = st => !!(C.streamGateUrl && PAYWALL && st && !st.free);
+
+async function gateToken() {
+  const { data } = await supabase.auth.getSession();
+  lastToken = data.session?.access_token || null;
+  return lastToken;
+}
+
+// true = this device may play. false = another device is playing.
+async function claimStream(st, takeover) {
+  if (!needsSlot(st)) return true;
+  const token = await gateToken();
+  if (!token) return true; // signed out: start() already handles this
+  try {
+    const r = await fetch(`${gate()}/claim/${encodeURIComponent(st.id)}?token=${encodeURIComponent(token)}&sid=${encodeURIComponent(SID)}${takeover ? '&takeover=1' : ''}`, { cache: 'no-store' });
+    return r.status !== 409;
+  } catch (e) { return true; } // the Worker still checks on /stream
+}
+
+function startHeartbeat() {
+  stopHeartbeat();
+  if (!needsSlot(cur)) return;
+  hbTimer = setInterval(async () => {
+    if (!wantPlaying || !needsSlot(cur)) return stopHeartbeat();
+    const token = await gateToken();
+    if (!token) return;
+    try {
+      const r = await fetch(`${gate()}/heartbeat?token=${encodeURIComponent(token)}&sid=${encodeURIComponent(SID)}`, { cache: 'no-store' });
+      if (r.status === 409) playingElsewhere();
+    } catch (e) { /* offline: the stream's own reconnect handles it */ }
+  }, 30000);
+}
+function stopHeartbeat() { clearInterval(hbTimer); hbTimer = null; }
+
+// Frees the slot right away so another device can play (stop, pause, close tab)
+function releaseStream() {
+  stopHeartbeat();
+  if (!C.streamGateUrl || !lastToken) return;
+  try {
+    fetch(`${gate()}/release?token=${encodeURIComponent(lastToken)}&sid=${encodeURIComponent(SID)}`, { keepalive: true, cache: 'no-store' }).catch(() => {});
+  } catch (e) {}
+}
+
+function playingElsewhere() {
+  stopHeartbeat();
+  wantPlaying = false; clearTimeout(waitTimer); setLoading(false);
+  if (audio.getAttribute('src')) { audio.pause(); audio.removeAttribute('src'); audio.load(); }
+  $('#err').textContent = PLAYING_ELSEWHERE;
+  updateIcons(); renderStations();
 }
 
 // KAN-15: one place for the offline message
@@ -98,7 +157,7 @@ async function isOnline(st) {
 }
 
 function offAir() {
-  wantPlaying = false; setLoading(false);
+  wantPlaying = false; setLoading(false); releaseStream();
   if (audio.getAttribute('src')) { audio.pause(); audio.removeAttribute('src'); audio.load(); }
   $('#npTitle').textContent = 'Off air';
   $('#npArtist').textContent = 'This station is offline right now. Try another station.';
@@ -123,7 +182,7 @@ async function tune(st) {
   await start();
 }
 
-async function start() {
+async function start(auto) {
   if (!cur) return;
     if (!navigator.onLine) { setLoading(false); return offlineNotice(); }
   $('#err').textContent = '';
@@ -137,6 +196,8 @@ async function start() {
     return;
   }
   if (!(await isOnline(cur))) return offAir();
+  if (needsSlot(cur)) { if (!(await claimStream(cur, !auto))) return playingElsewhere(); }
+  else releaseStream(); // switched to a free station
   wantPlaying = true;
   setLoading(true);
   switching = true;
@@ -147,6 +208,7 @@ async function start() {
 
 function stop() {
   wantPlaying = false;
+  releaseStream();
   audio.pause();
   audio.removeAttribute('src'); audio.load(); // drop the connection; live radio resumes at "now"
   setLoading(false); updateIcons(); renderStations();
@@ -155,6 +217,7 @@ function stop() {
 // KAN-11: pause from the lock screen without ending the media session
 function softPause() {
   wantPlaying = false;
+  releaseStream();
   clearTimeout(waitTimer);
   audio.pause();
   setLoading(false); updateIcons(); renderStations();
@@ -176,7 +239,7 @@ function step(dir) {
   tune(list[(i + dir + list.length) % list.length]);
 }
 
-audio.addEventListener('playing', () => { clearTimeout(waitTimer); setLoading(false); retries = 0; $('#err').textContent = ''; updateIcons(); });
+audio.addEventListener('playing', () => { clearTimeout(waitTimer); setLoading(false); retries = 0; $('#err').textContent = ''; updateIcons(); if (wantPlaying) startHeartbeat(); });
 // KAN-13: if the browser pauses on its own (headphones unplugged), update our state
 audio.addEventListener('pause', () => {
   if (wantPlaying && !switching && navigator.onLine) {
@@ -192,7 +255,7 @@ window.addEventListener('offline', () => {
   if (wantPlaying) $('#err').textContent = "You're offline. We'll reconnect when you're back.";
 });
 window.addEventListener('online', () => {
-  if (wantPlaying) { retries = 0; $('#err').textContent = 'Reconnecting…'; start(); }
+  if (wantPlaying) { retries = 0; $('#err').textContent = 'Reconnecting…'; start(true); }
 });
 // If the stream is stuck buffering for 8 seconds, treat it as a drop
 let waitTimer = null;
@@ -203,6 +266,8 @@ audio.addEventListener('waiting', () => {
 
 function reconnect() {
   if (!wantPlaying || !audio.getAttribute('src')) return;
+  // Offline: don't use up retries. The 'online' handler reconnects when the connection is back.
+  if (!navigator.onLine) { clearTimeout(waitTimer); return offlineNotice(); }
   if (retries >= 5) {
     wantPlaying = false; setLoading(false); updateIcons();
     $('#err').textContent = PAYWALL && !cur.free && !subscribed
@@ -212,7 +277,7 @@ function reconnect() {
   }
   retries++;
   $('#err').textContent = 'Reconnecting…';
-  setTimeout(start, 1500 * retries);
+  setTimeout(() => start(true), 1500 * retries);
 }
 
 function setLoading(on) { $('#playBtn').classList.toggle('loading', on && wantPlaying); }
@@ -484,6 +549,8 @@ $('#installBtn').onclick = async () => {
 window.addEventListener('appinstalled', () => { $('#installBtn').hidden = true; toast('Installed!'); });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+window.addEventListener('pagehide', releaseStream);
 
 // ---------------------------------------------------------------- start
 renderStations();

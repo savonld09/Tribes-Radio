@@ -139,3 +139,9 @@ textarea{min-height:120px;resize:vertical}
   .stations{grid-template-columns:repeat(2,1fr)}
   .station .nm{font-size:25px}
 }
+/* TC-45: large text (200%) - nothing wider than the screen */
+.stations{grid-template-columns:repeat(auto-fill,minmax(min(180px,100%),1fr))}
+@media (max-width:720px){.stations{grid-template-columns:repeat(2,minmax(0,1fr))}.lists{grid-template-columns:minmax(0,1fr)}}
+h1,h2,h3,.nm,.np-title,.np-label,.art .big,.row .t,.sheet p{overflow-wrap:anywhere;min-width:0}
+.hero > *,.lists > *,.sheet{min-width:0}
+select{min-width:0;max-width:100%;text-overflow:ellipsis}

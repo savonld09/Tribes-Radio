@@ -1,7 +1,7 @@
 // Service worker: makes the app installable and open instantly.
 // It only caches the app's own files. Streams, now-playing and
 // sign-in always go to the network.
-const CACHE = 'tribes-radio-v2';
+const CACHE = 'tribes-radio-v3';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'config.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 

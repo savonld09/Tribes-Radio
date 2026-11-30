@@ -1,0 +1,10 @@
+import { test, expect } from '@playwright/test';
+test('name', async ({ page }) => { await page.goto(`/`)
+ await expect(page.locator("#radioName")).toHaveText('Tribes Radio') })
+test(`npTitle`, async ({ page }) => {await page.goto(`/`)
+    await expect(page.locator("#npTitle")).toHaveText(`Shalawam`)
+})
+test(`stations`, async ({ page }) => {await page.goto(`/`)
+    await expect(page.locator("#stations .lock")).toHaveCount(4)
+    await expect(page.locator("#stations .free")).toHaveCount(1)
+})

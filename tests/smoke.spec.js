@@ -1,14 +1,23 @@
 import { test, expect } from '@playwright/test';
-test('name', async ({ page }) => { await page.goto(`/`)
- await expect(page.locator("#radioName")).toHaveText('Tribes Radio') })
-test(`npTitle`, async ({ page }) => {await page.goto(`/`)
-    await expect(page.locator("#npTitle")).toHaveText(`Shalawam`)
+
+test('shows Tribes Radio as the app name', async ({ page }) => { 
+    await page.goto('/')
+    await expect(page.locator('#radioName')).toHaveText('Tribes Radio') 
 })
-test(`stations`, async ({ page }) => {await page.goto(`/`)
-    await expect(page.locator("#stations .lock")).toHaveCount(4)
-    await expect(page.locator("#stations .free")).toHaveCount(1)
+
+test('shows Shalawam as the initial greeting', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('#npTitle')).toHaveText('Shalawam')
 })
-test(`modal`, async ({ page }) => {await page.goto(`/`)
+
+test('shows 4 locked stations and 1 free station', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('#stations .lock')).toHaveCount(4)
+    await expect(page.locator('#stations .free')).toHaveCount(1)
+})
+
+test('clicking a locked station opens the subscribe box', async ({ page }) => {
+    await page.goto('/')
     await page.locator('[data-i="2"]').click()
     await expect(page.locator('#modal')).toHaveClass(/open/)
 })

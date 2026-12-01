@@ -21,3 +21,9 @@ test('clicking a locked station opens the subscribe box', async ({ page }) => {
     await page.locator('[data-i="2"]').click()
     await expect(page.locator('#modal')).toHaveClass(/open/)
 })
+
+test('clicking a free station does not open the subscribe box', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('.free').click()
+    await expect(page.locator('#modal')).not.toHaveClass(/open/)
+})

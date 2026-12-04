@@ -1,5 +1,7 @@
 # Tribes Radio
 
+[![Playwright Tests](https://github.com/savonld09/Tribes-Radio/actions/workflows/playwright.yml/badge.svg?branch=main)](https://github.com/savonld09/Tribes-Radio/actions/workflows/playwright.yml)
+
 **24/7 internet radio for Hebrew Israelite music, with five genre stations and a $5/month subscription.**
 
 🔗 **Live app:** [savonld09.github.io/Tribes-Radio](https://savonld09.github.io/Tribes-Radio)
@@ -112,10 +114,24 @@ I designed Tribes Radio and built it with AI-assisted development (Claude). I se
 |---|---|
 | ![Before](docs/lighthouse-before.png) | ![After](docs/lighthouse-after.png) |
 
+## Testing
+
+8 Playwright end-to-end tests cover:
+1. The page title shows "Tribes Radio"
+2. The welcome greeting shows "Shalawam"
+3. The station list shows 4 locked stations and 1 free station
+4. Paywall on locked stations
+5. Clicking a free station does not open the subscribe box
+6. Deep-link test that the right station is selected
+7. Deep-link test that there is no autoplay
+8. Deep-link test how an unknown station is handled 
+- The tests run automatically on every push and pull request with GitHub Actions.
+- To run locally I use `npx playwright test` 
+
 ## What's next
 
 - Launch with real artists' music once license agreements are reviewed
-- Automated tests and a QA test plan
+- API tests (Postman) and SQL data checks
 - Native app store versions
 
 ---

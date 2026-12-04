@@ -4,10 +4,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps: 
-      - uses@v4: actions/checkout
-      - uses@v4: actions/setup-node
-      - with:
-        node-version: 20
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test

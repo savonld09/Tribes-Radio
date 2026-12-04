@@ -62,9 +62,9 @@ function renderStations() {
         <!-- this line generates the button -->
 </button>`;
     // this line takes the list of HTML strings from .map() and glues them into one string so innerHTML can use it
- }).join('');
+  }).join('');
   // this line  finds each station button and gives them a 1 click option. when tapped it reads the data.i number, + turns text into a number, gets the matching station from C.stations and calls tune() to play it
-document.querySelectorAll('.station').forEach(b => b.onclick = () => tune(C.stations[+b.dataset.i]));
+  document.querySelectorAll('.station').forEach(b => b.onclick = () => tune(C.stations[+b.dataset.i]));
 }
 
 // ---------------------------------------------------------------- playback
@@ -123,8 +123,8 @@ function releaseStream() {
   stopHeartbeat();
   if (!C.streamGateUrl || !lastToken) return;
   try {
-    fetch(`${gate()}/release?token=${encodeURIComponent(lastToken)}&sid=${encodeURIComponent(SID)}`, { keepalive: true, cache: 'no-store' }).catch(() => {});
-  } catch (e) {}
+    fetch(`${gate()}/release?token=${encodeURIComponent(lastToken)}&sid=${encodeURIComponent(SID)}`, { keepalive: true, cache: 'no-store' }).catch(() => { });
+  } catch (e) { }
 }
 
 function playingElsewhere() {
@@ -165,10 +165,10 @@ function offAir() {
 }
 
 async function tune(st) {
-    if (!navigator.onLine) return offlineNotice();
+  if (!navigator.onLine) return offlineNotice();
   if (!canPlay(st)) return openSubscribe(st);
   cur = st; retries = 0;
-  try { localStorage.setItem('tr_station', st.id); } catch (e) {} // TC-43: remember the last station
+  try { localStorage.setItem('tr_station', st.id); } catch (e) { } // TC-43: remember the last station
   showStation(st, 'Live on ' + st.name, 'Tuning in…');
   await start();
 }
@@ -188,10 +188,20 @@ function showStation(st, label, title) {
   startNowPlaying();
 }
 
-// TC-43: on reopen, show the last station ready to play (no autoplay)
+// TC-43: on reopen, show the last station ready to play (no autoplay) after ? station=<id> is checked first
 function restoreStation() {
+  // The deep link
+  const linkId = (new URLSearchParams(location.search).get('station'));
+  const linkSt = C.stations.find(s => s.id === linkId);
+  if (linkSt) {
+    cur = linkSt;
+    showStation(linkSt, 'Ready: ' + linkSt.name, 'Press play');
+    return;
+  }
+
+  // Last played
   let id = null;
-  try { id = localStorage.getItem('tr_station'); } catch (e) {}
+  try { id = localStorage.getItem('tr_station'); } catch (e) { }
   const st = id && C.stations.find(s => s.id === id);
   if (!st) return;
   cur = st;
@@ -200,7 +210,7 @@ function restoreStation() {
 
 async function start(auto) {
   if (!cur) return;
-    if (!navigator.onLine) { setLoading(false); return offlineNotice(); }
+  if (!navigator.onLine) { setLoading(false); return offlineNotice(); }
   $('#err').textContent = '';
   const url = await streamUrl(cur);
   if (!url) {
@@ -318,7 +328,7 @@ $('#vol').oninput = e => { audio.volume = +e.target.value; };
 
 if ('mediaSession' in navigator) {
   const ms = navigator.mediaSession;
-  const h = (a, f) => { try { ms.setActionHandler(a, f); } catch (e) {} };
+  const h = (a, f) => { try { ms.setActionHandler(a, f); } catch (e) { } };
   h('play', () => { if (!wantPlaying) { if (cur) start(); else togglePlay(); } });
   h('pause', () => { if (wantPlaying) softPause(); });
   h('stop', stop);
@@ -369,7 +379,7 @@ function showSong(song, next, history) {
         title: song.title || cur.name, artist: song.artist || '', album: cur.name + ' · ' + C.name,
         artwork: song.art ? [{ src: song.art, sizes: '512x512' }] : [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }],
       });
-    } catch (e) {}
+    } catch (e) { }
   }
   const row = s => `<div class="row">${s.art ? `<img src="${esc(s.art)}" alt="" loading="lazy">` : '<div class="ph"></div>'}
     <div class="t"><b>${esc(s.title)}</b><span>${esc(s.artist || '')}</span></div></div>`;
@@ -438,12 +448,12 @@ function openAccount() {
     <p>${esc(user.email || '')}<br>Status: <b style="color:var(--text)">${subscribed ? 'Subscribed ✓' : 'Free listener'}</b></p>
     <div class="stack">
       ${subscribed
-        ? (C.stripePortalLink ? `<a class="btn block" href="${esc(C.stripePortalLink)}">Manage or cancel subscription</a>` : '')
-        : `<button class="btn primary block" id="accSub">Subscribe – ${esc(C.price)}</button>`}
+      ? (C.stripePortalLink ? `<a class="btn block" href="${esc(C.stripePortalLink)}">Manage or cancel subscription</a>` : '')
+      : `<button class="btn primary block" id="accSub">Subscribe – ${esc(C.price)}</button>`}
       <button class="btn block" id="signOut">Sign out</button>
     </div>`);
   const s = $('#accSub'); if (s) s.onclick = () => openSubscribe();
-  $('#signOut').onclick = async () => { try { localStorage.removeItem('tr_sub'); } catch (e) {} await supabase.auth.signOut(); closeModal(); toast('Signed out'); };
+  $('#signOut').onclick = async () => { try { localStorage.removeItem('tr_sub'); } catch (e) { } await supabase.auth.signOut(); closeModal(); toast('Signed out'); };
 }
 
 // ---------------------------------------------------------------- feedback
@@ -500,7 +510,7 @@ function renderAccount() {
   const banner = $('#subBanner');
   banner.hidden = !PAYWALL || subscribed;
   // KAN-5: remember for next visit so the banner is right from the first paint
-  if (user) { try { localStorage.setItem('tr_sub', subscribed ? '1' : '0'); } catch (e) {} }
+  if (user) { try { localStorage.setItem('tr_sub', subscribed ? '1' : '0'); } catch (e) { } }
   $('#bannerText').textContent = ` ${C.price} for all ${C.stations.length} stations. Cancel anytime.`;
   renderStations();
   // Stop a locked station if the subscription ended
@@ -520,12 +530,12 @@ function readAuthError() {
 
 async function initAccounts() {
   if (!PAYWALL) { renderAccount(); return; }
-    if (!navigator.onLine) {
+  if (!navigator.onLine) {
     $('#subBanner').hidden = true;                                   // don't nag while offline
     window.addEventListener('online', initAccounts, { once: true }); // finish sign-in when back
     return;
   }
-    const authErr = readAuthError();
+  const authErr = readAuthError();
   try {
     const mod = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
     supabase = mod.createClient(C.supabaseUrl, C.supabaseAnonKey);
@@ -533,13 +543,13 @@ async function initAccounts() {
   const { data } = await supabase.auth.getSession();
   user = data.session?.user || null;
   await checkSubscription();
-    if (authErr && !user) openSignIn("That sign-in link has expired or was already used. Enter your email and we'll send you a new one.");
+  if (authErr && !user) openSignIn("That sign-in link has expired or was already used. Enter your email and we'll send you a new one.");
   supabase.auth.onAuthStateChange(async (_evt, session) => {
     const was = user?.id; user = session?.user || null;
     if (was !== user?.id) await checkSubscription();
   });
   // Back from Stripe checkout: Stripe tells our server a moment later, so check a few times.
-       if (location.hash === '#subscribed' || new URLSearchParams(location.search).has('subscribed')) {
+  if (location.hash === '#subscribed' || new URLSearchParams(location.search).has('subscribed')) {
     history.replaceState(null, '', location.pathname);
     // KAN-16: if this browser has no session (e.g. checkout started on another site or browser), ask them to sign in
     if (!user) return openSignIn('Payment received, thank you! Sign in with the same email you used at checkout to unlock every station.');
@@ -565,7 +575,7 @@ $('#installBtn').onclick = async () => {
 };
 window.addEventListener('appinstalled', () => { $('#installBtn').hidden = true; toast('Installed!'); });
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 
 window.addEventListener('pagehide', releaseStream);
 

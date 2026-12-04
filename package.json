@@ -1,0 +1,26 @@
+{
+  "name": "tribes-radio",
+  "version": "1.0.0",
+  "description": "**24/7 internet radio for Hebrew Israelite music, with five genre stations and a $5/month subscription.**",
+  "main": "app.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/savonld09/Tribes-Radio.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/savonld09/Tribes-Radio/issues"
+  },
+  "homepage": "https://github.com/savonld09/Tribes-Radio#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11"
+  }
+}

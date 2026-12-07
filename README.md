@@ -127,6 +127,7 @@ I designed Tribes Radio and built it with AI-assisted development (Claude). I se
 8. Deep-link test how an unknown station is handled 
 - The tests run automatically on every push and pull request with GitHub Actions.
 - To run locally I use `npx playwright test` 
+**Full QA case study:** [QA/QA-CASE-STUDY.md](QA/QA-CASE-STUDY.md): test plan, 49 test cases, Jira, Postman, SQL and Playwright CI.
 
 ## What's next
 

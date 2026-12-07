@@ -1,0 +1,156 @@
+{
+  "info": {
+    "_postman_id": "f2cd1db0-d634-4cf9-8a98-b198c7298a31",
+    "name": "Tribes Radio API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60769774",
+    "_collection_link": "https://go.postman.co/collection/60769774-f2cd1db0-d634-4cf9-8a98-b198c7298a31?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Signed out - blocked",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 401\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "",
+              "pm.test(\"Response body contains sign in message\", function () {",
+              "    pm.expect(pm.response.text()).to.include(\"Sign in required\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://tribes-gate.savonldavis09.workers.dev/stream/rnb",
+          "protocol": "https",
+          "host": [
+            "tribes-gate",
+            "savonldavis09",
+            "workers",
+            "dev"
+          ],
+          "path": [
+            "stream",
+            "rnb"
+          ]
+        },
+        "description": "Generated from cURL: curl -i \"https://tribes-gate.savonldavis09.workers.dev/stream/rnb\""
+      },
+      "response": []
+    },
+    {
+      "name": "Bad token - rejected",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 401\", function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "",
+              "pm.test(\"Response body contains sign in message\", function () {",
+              "    pm.expect(pm.response.text()).to.include(\"Sign in required\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://tribes-gate.savonldavis09.workers.dev/stream/rnb?token=abc123",
+          "protocol": "https",
+          "host": [
+            "tribes-gate",
+            "savonldavis09",
+            "workers",
+            "dev"
+          ],
+          "path": [
+            "stream",
+            "rnb"
+          ],
+          "query": [
+            {
+              "key": "token",
+              "value": "abc123"
+            }
+          ]
+        },
+        "description": "Generated from cURL: curl -i \"https://tribes-gate.savonldavis09.workers.dev/stream/rnb\""
+      },
+      "response": []
+    },
+    {
+      "name": "Subscriber - own row only",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Subscriber gets 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"RLS: only own row returned\", () => {",
+              "  const rows = pm.response.json();",
+              "  pm.expect(rows.length).to.eql(1);",
+              "  pm.expect(rows[0].status).to.eql(\"active\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im91aG9seWZldndyd3NqbXBkdXZ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyNjE3NzAsImV4cCI6MjEwOTgzNzc3MH0.SKVDYob4MMLOWZDHuG7EuLZiX9bjdE977t5tychhTEQ"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{user_token}}"
+          }
+        ],
+        "url": {
+          "raw": "https://ouholyfevwrwsjmpduvv.supabase.co/rest/v1/subscriptions?select=*",
+          "protocol": "https",
+          "host": [
+            "ouholyfevwrwsjmpduvv",
+            "supabase",
+            "co"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "subscriptions"
+          ],
+          "query": [
+            {
+              "key": "select",
+              "value": "*"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "user_token",
+      "value": ""
+    }
+  ]
+}

@@ -16,6 +16,7 @@ let npTimer = null;
 let switching = false;     // true while changing the stream source
 let hbTimer = null;        // one-stream limit: 30-sec heartbeat
 let lastToken = null;      // last login token, used to release the slot on page close
+let sponsor = null;        // KAN-26: sponsor shown in the banner right now
 const SID = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)); // this tab's session id
 const PLAYING_ELSEWHERE = 'Playing on another device. Press play here to switch it to this device.';
 
@@ -168,6 +169,7 @@ async function tune(st) {
   if (!navigator.onLine) return offlineNotice();
   if (!canPlay(st)) return openSubscribe(st);
   cur = st; retries = 0;
+  loadSponsor(); // KAN-26: sponsor for this station
   try { localStorage.setItem('tr_station', st.id); } catch (e) { } // TC-43: remember the last station
   showStation(st, 'Live on ' + st.name, 'Tuning in…');
   await start();
@@ -430,6 +432,7 @@ function openSubscribe(st) {
       <li>Every station: R&B, Rap, Women's Hour and more</li>
       <li>24/7 Hebrew Israelite music</li>
       <li>Supports the artists and the station</li>
+      <li>No ad breaks on R&B, Rap, Sisters and Feast Days</li>
       <li>Cancel anytime</li>
     </ul>
     <button class="btn primary block" id="goPay">Continue to payment</button>
@@ -511,11 +514,46 @@ function renderAccount() {
   banner.hidden = !PAYWALL || subscribed;
   // KAN-5: remember for next visit so the banner is right from the first paint
   if (user) { try { localStorage.setItem('tr_sub', subscribed ? '1' : '0'); } catch (e) { } }
-  $('#bannerText').textContent = ` ${C.price} for all ${C.stations.length} stations. Cancel anytime.`;
+  $('#bannerText').textContent = ` ${C.price} for all ${C.stations.length} stations. The 4 paid stations have no ad breaks. Cancel anytime.`;
   renderStations();
+  loadSponsor(); // KAN-26
   // Stop a locked station if the subscription ended
   if (cur && !canPlay(cur) && wantPlaying) { stop(); $('#err').textContent = 'This station is for subscribers.'; }
 }
+
+// ---------------------------------------------------------------- sponsors (KAN-26)
+// Every listener sees one sponsor banner. station = null means all stations.
+// Audio spots are separate (AzuraCast, Gospel only).
+async function loadSponsor() {
+  const slot = $('#sponsorSlot');
+  if (!slot) return;
+  if (!supabase) { slot.hidden = true; sponsor = null; return; }
+  const today = new Date().toISOString().slice(0, 10);
+  const { data, error } = await supabase.from('sponsors')
+    .select('id,name,tagline,image_url,link_url,station')
+    .eq('active', true).lte('starts_on', today).gte('ends_on', today);
+  if (error || !data?.length) { slot.hidden = true; sponsor = null; return; }
+  const list = data.filter(s => !s.station || s.station === cur?.id);
+  if (!list.length) { slot.hidden = true; sponsor = null; return; }
+  const pick = list[Math.floor(Math.random() * list.length)];
+  if (sponsor?.id === pick.id && !slot.hidden) return;
+  sponsor = pick;
+  slot.href = pick.link_url;
+  $('#sponsorImg').src = pick.image_url || 'icon-192.png';
+  $('#sponsorImg').alt = pick.name;
+  $('#sponsorName').textContent = pick.name;
+  $('#sponsorLine').textContent = pick.tagline || '';
+  slot.hidden = false;
+  logSponsor('view');
+}
+
+// Insert-only log of views and clicks, for sponsor reports.
+function logSponsor(kind) {
+  if (!supabase || !sponsor) return;
+  supabase.from('sponsor_events').insert({ sponsor_id: sponsor.id, kind, station: cur?.id || null })
+    .then(({ error }) => { if (error) console.warn('sponsor log', error.message); });
+}
+$('#sponsorSlot')?.addEventListener('click', () => logSponsor('click'));
 
 $('#accountBtn').onclick = () => user ? openAccount() : openSignIn();
 $('#bannerBtn').onclick = () => openSubscribe();

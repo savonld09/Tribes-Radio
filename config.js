@@ -15,8 +15,8 @@ window.RADIO_CONFIG = {
   price: '$5/month',
    supabaseUrl: 'https://ouholyfevwrwsjmpduvv.supabase.co',
   supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im91aG9seWZldndyd3NqbXBkdXZ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyNjE3NzAsImV4cCI6MjEwOTgzNzc3MH0.SKVDYob4MMLOWZDHuG7EuLZiX9bjdE977t5tychhTEQ',
-    stripePaymentLink: 'https://buy.stripe.com/test_5kQ00kaOL5R3fyb13LaMU00',
-      stripePortalLink: 'https://billing.stripe.com/p/login/test_5kQ00kaOL5R3fyb13LaMU00',
+    stripePaymentLink: 'https://buy.stripe.com/8x2bJ3afofLZ3J6cvY6EU00',
+stripePortalLink: 'https://billing.stripe.com/p/login/8x2bJ3afofLZ3J6cvY6EU00',
 
   // ---- Stream lock (Cloudflare Worker) ----
   // When set, subscriber stations stream through the lock and their

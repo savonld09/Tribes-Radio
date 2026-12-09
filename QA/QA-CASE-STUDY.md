@@ -1,6 +1,6 @@
 # Tribes Radio: QA Case Study
 
-**Tester:** Savon "Chaama" Davis · **App:** [Tribes Radio](https://savonld09.github.io/Tribes-Radio/), a subscription streaming radio PWA (5 stations, $5/month) · **Period:** Nov 15 – Dec 7, 2026
+**Tester:** Savon "Chaama" Davis · **App:** [Tribes Radio](https://tribesradio.com/app/), a subscription streaming radio PWA (5 stations, $5/month) · **Period:** Nov 15 – Dec 7, 2026
 
 I built Tribes Radio and then tested it the way a QA team would: a written test plan, manual test cases, bug tickets in Jira, API tests in Postman, database checks in SQL, and automated end-to-end tests that run on every push.
 

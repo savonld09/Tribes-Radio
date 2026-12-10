@@ -234,10 +234,17 @@ async function start(auto) {
   updateIcons(); renderStations();
 }
 
+// KAN-27: mute before tearing the stream down so the browser
+// can't play the broken last chunk as a burst of static
+function silence() {
+  audio.muted = true;
+  audio.pause();
+}
+
 function stop() {
   wantPlaying = false;
   releaseStream();
-  audio.pause();
+  silence();
   audio.removeAttribute('src'); audio.load(); // drop the connection; live radio resumes at "now"
   setLoading(false); updateIcons(); renderStations();
 }
@@ -247,7 +254,7 @@ function softPause() {
   wantPlaying = false;
   releaseStream();
   clearTimeout(waitTimer);
-  audio.pause();
+  silence();
   setLoading(false); updateIcons(); renderStations();
 }
 
@@ -615,7 +622,9 @@ window.addEventListener('appinstalled', () => { $('#installBtn').hidden = true; 
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
 
-window.addEventListener('pagehide', releaseStream);
+window.addEventListener('pagehide', () => { silence(); releaseStream(); });
+// KAN-27: un-mute whenever playback starts again (Play button, lock screen, headphones)
+audio.addEventListener('play', () => { audio.muted = false; });
 
 // ---------------------------------------------------------------- start
 renderStations();

@@ -15,12 +15,15 @@
 <meta name="apple-mobile-web-app-title" content="Tribes Radio">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <!-- KAN-4: load Google Fonts without blocking the first paint.
      KAN-5: Bebas uses display=optional (no late swap = no layout shift); Inter swaps onto a size-matched fallback (app.css). -->
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=optional" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=optional"></noscript>
-<link rel="stylesheet" href="app.css">
+<!-- Asset ?v= matches the service worker CACHE version in sw.js. Bump both together on every release,
+     so the edge-cached index.html never pairs with an older app.css/app.js. -->
+<link rel="stylesheet" href="app.css?v=7">
 </head>
 <body>
 <div class="wrap">
@@ -112,7 +115,9 @@
 <div class="toast" id="toast"></div>
 <audio id="audio" preload="none"></audio>
 
-<script src="config.js"></script>
-<script type="module" src="app.js"></script>
+<!-- LCP: config.js is deferred so it no longer blocks the first paint. Deferred and module scripts
+     run in document order, so config.js still runs before app.js reads window.RADIO_CONFIG. -->
+<script src="config.js?v=7" defer></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>

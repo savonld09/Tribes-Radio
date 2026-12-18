@@ -154,3 +154,23 @@ textarea{min-height:120px;resize:vertical}
 h1,h2,h3,.nm,.np-title,.np-label,.art .big,.row .t,.sheet p{overflow-wrap:anywhere;min-width:0}
 .hero > *,.lists > *,.sheet{min-width:0}
 select{min-width:0;max-width:100%;text-overflow:ellipsis}
+
+/* LCP/CLS fix (Dec 17): on phones the "Install app" and "Sign in" buttons appear after JS loads.
+   With flex-wrap they dropped onto a second header row and pushed the whole page down
+   (Lighthouse CLS 0.30). Keep the header on one row at a fixed height on small screens. */
+@media (max-width:720px){
+  header{flex-wrap:nowrap}
+  .brand{min-width:0;gap:10px}
+  .brand>div:last-child{min-width:0}
+  .brand small{display:none}
+  .brand h1{white-space:nowrap}
+  .logo{width:40px;height:40px;font-size:21px;flex:none}
+  .head-actions{flex:none;gap:6px}
+  .head-actions .btn{padding:7px 10px;font-size:13px}
+  #installBtn .btn-txt{display:none} /* icon only on phones; aria-label keeps the name */
+  .brand h1{overflow:hidden;text-overflow:ellipsis}
+}
+@media (max-width:400px){.brand h1{font-size:24px}}
+@media (max-width:340px){.brand h1{font-size:20px}}
+#installBtn{display:inline-flex;align-items:center;gap:6px}
+.btn-ico{flex:none}

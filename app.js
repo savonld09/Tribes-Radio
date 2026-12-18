@@ -176,7 +176,7 @@ async function tune(st) {
 }
 
 // Fills in the now-playing card for a station (used by tune and by restoring the last station)
-function showStation(st, label, title) {
+function showStation(st, label, title, keepArt) {
   setAccent(st.color);
   $('#artName').textContent = st.name;
   $('#npLabel').textContent = label;
@@ -185,7 +185,7 @@ function showStation(st, label, title) {
   $('#npArtist').textContent = '';
   $('#miniTitle').textContent = st.name;
   $('#miniSub').textContent = C.name;
-  setArt(null);
+  if (!keepArt) setArt(null);
   renderStations();
   startNowPlaying();
 }
@@ -207,7 +207,7 @@ function restoreStation() {
   const st = id && C.stations.find(s => s.id === id);
   if (!st) return;
   cur = st;
-  showStation(st, 'Last played: ' + st.name, 'Press play');
+  showStation(st, 'Last played: ' + st.name, 'Press play', true); // keep the art index.html started loading
 }
 
 async function start(auto) {
@@ -399,7 +399,11 @@ function showSong(song, next, history) {
 function setArt(src) {
   const img = $('#artImg'), art = $('#art');
   if (!src) { img.hidden = true; art.classList.remove('has-img'); return; }
-  img.onload = () => { img.hidden = false; art.classList.add('has-img'); };
+  img.onload = () => {
+    img.hidden = false; art.classList.add('has-img');
+    // Remember it so index.html can start loading it at once on the next visit (LCP)
+    try { if (cur && /^https:\/\//.test(src)) localStorage.setItem('tr_art', JSON.stringify({ s: cur.id, u: src })); } catch (e) { }
+  };
   img.onerror = () => { img.hidden = true; art.classList.remove('has-img'); };
   img.src = src;
 }

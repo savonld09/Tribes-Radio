@@ -23,7 +23,7 @@
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=optional"></noscript>
 <!-- Asset ?v= matches the service worker CACHE version in sw.js. Bump both together on every release,
      so the edge-cached index.html never pairs with an older app.css/app.js. -->
-<link rel="stylesheet" href="app.css?v=7">
+<link rel="stylesheet" href="app.css?v=8">
 </head>
 <body>
 <div class="wrap">
@@ -37,7 +37,7 @@
     </div>
     <div class="head-actions">
       <span class="live" id="liveBadge"><i></i>ON AIR</span>
-      <button class="btn" id="installBtn" hidden>Install app</button>
+      <button class="btn" id="installBtn" hidden aria-label="Install app"><svg class="btn-ico" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 4h2v9.17l3.59-3.58L18 11l-6 6-6-6 1.41-1.41L11 13.17zM5 19h14v2H5z"/></svg><span class="btn-txt">Install app</span></button>
       <button class="btn primary" id="accountBtn" hidden>Sign in</button>
     </div>
   </header>
@@ -52,7 +52,15 @@
 
   <section class="hero" id="hero">
     <div class="art" id="art">
-      <img id="artImg" alt="" hidden>
+      <img id="artImg" alt="" hidden fetchpriority="high">
+      <!-- LCP fix (Dec 17): for returning listeners the album art is the largest thing on screen, but it
+           used to start loading only after app.js + the now-playing API (~3.4 s on slow 4G). Start the
+           last-seen art for the restored station right away; app.js swaps in the live art when it arrives. -->
+      <script>try { var a = JSON.parse(localStorage.getItem('tr_art') || 'null'), s = localStorage.getItem('tr_station');
+        if (a && s && a.s === s && /^https:\/\//.test(a.u) && !/[?&]station=/.test(location.search)) {
+          var i = document.getElementById('artImg');
+          i.onload = function () { i.hidden = false; i.parentNode.classList.add('has-img'); };
+          i.src = a.u; } } catch (e) {}</script>
       <div class="big" id="artName">Tune In</div>
       <div class="eq"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
     </div>
@@ -117,7 +125,7 @@
 
 <!-- LCP: config.js is deferred so it no longer blocks the first paint. Deferred and module scripts
      run in document order, so config.js still runs before app.js reads window.RADIO_CONFIG. -->
-<script src="config.js?v=7" defer></script>
-<script type="module" src="app.js?v=7"></script>
+<script src="config.js?v=8" defer></script>
+<script type="module" src="app.js?v=8"></script>
 </body>
 </html>

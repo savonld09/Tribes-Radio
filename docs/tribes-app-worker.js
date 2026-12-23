@@ -61,6 +61,11 @@ export default {
     // The service worker file must never be stale, or app updates get stuck.
     if (isSW) headers.set('Cache-Control', 'no-cache');
 
+    // Same for the page itself (Dec 22): the zone's Browser Cache TTL adds max-age=14400, so browsers kept an
+    // old index.html for 4 hours after a deploy. no-cache = keep a copy but re-check it with the edge each visit.
+    // The edge still caches it for 5 minutes, so the LCP fix above is unaffected.
+    if ((headers.get('Content-Type') || '').includes('text/html')) headers.set('Cache-Control', 'no-cache');
+
     headers.set('X-Content-Type-Options', 'nosniff');
     headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     headers.delete('Access-Control-Allow-Origin');

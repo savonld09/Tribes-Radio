@@ -23,7 +23,7 @@
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=optional"></noscript>
 <!-- Asset ?v= matches the service worker CACHE version in sw.js. Bump both together on every release,
      so the edge-cached index.html never pairs with an older app.css/app.js. -->
-<link rel="stylesheet" href="app.css?v=8">
+<link rel="stylesheet" href="app.css?v=9">
 </head>
 <body>
 <div class="wrap">
@@ -125,7 +125,7 @@
 
 <!-- LCP: config.js is deferred so it no longer blocks the first paint. Deferred and module scripts
      run in document order, so config.js still runs before app.js reads window.RADIO_CONFIG. -->
-<script src="config.js?v=8" defer></script>
-<script type="module" src="app.js?v=8"></script>
+<script src="config.js?v=9" defer></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>

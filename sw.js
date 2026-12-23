@@ -2,8 +2,8 @@
 // It only caches the app's own files. Streams, now-playing and
 // sign-in always go to the network.
 // Bump CACHE and the ?v= on app.css / config.js / app.js in index.html together.
-const CACHE = 'tribes-radio-v8';
-const V = '?v=8';
+const CACHE = 'tribes-radio-v9';
+const V = '?v=9';
 const SHELL = ['./', 'index.html', 'app.css' + V, 'app.js' + V, 'config.js' + V, 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 

@@ -417,6 +417,10 @@ function openModal(html) {
 function closeModal() { $('#modal').classList.remove('open'); }
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 
+// KAN-29: browsers accept "name@gma" as a valid email, so also require a full domain with an ending like .com.
+const EMAIL_RE = /^[^\s@]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:[a-z]{2,}|xn--[a-z0-9-]+)$/i;
+const isFullEmail = email => EMAIL_RE.test(email);
+
 function openSignIn(reason) {
   openModal(`<h3>Sign in</h3>
     <p>${esc(reason || 'Enter your email and we\'ll send you a sign-in link. No password needed.')}</p>
@@ -424,9 +428,15 @@ function openSignIn(reason) {
       <input type="email" id="email" placeholder="you@example.com" required autocomplete="email">
       <button class="btn primary block" id="sendLink">Email me a sign-in link</button>
     </form>`);
+  $('#email').oninput = e => e.target.setCustomValidity('');
   $('#signinForm').onsubmit = async e => {
     e.preventDefault();
     const email = $('#email').value.trim();
+    if (!isFullEmail(email)) {
+      $('#email').setCustomValidity('Enter your full email address, including the ending, like name@gmail.com.');
+      $('#email').reportValidity();
+      return;
+    }
     $('#sendLink').disabled = true; $('#sendLink').textContent = 'Sending…';
     const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
     if (error) { $('#sendLink').disabled = false; $('#sendLink').textContent = 'Email me a sign-in link'; return toast(error.message); }

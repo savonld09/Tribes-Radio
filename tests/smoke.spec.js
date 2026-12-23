@@ -44,3 +44,56 @@ test('An unknown station does not break the page', async ({ page }) => {
     await expect(page.locator('#stations .free')).toHaveCount(1)
     await expect(page.locator('#miniTitle')).not.toBeEmpty()
 })
+
+// KAN-29 / TC-60: sign-in must not accept an email with no domain ending.
+// The Supabase library is replaced with a stand-in, so these tests never send a real email.
+async function openSignInWithFakeSupabase(page) {
+    await page.route(/supabase-js/, route => route.fulfill({
+        contentType: 'text/javascript',
+        headers: { 'access-control-allow-origin': '*' },
+        body: `
+            window.sentTo = [];
+            export const createClient = () => ({
+                auth: {
+                    getSession: async () => ({ data: { session: null } }),
+                    onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+                    signInWithOtp: async ({ email }) => { window.sentTo.push(email); return { error: null } },
+                },
+                from: () => { throw new Error('not used in this test') },
+            });`,
+    }))
+    await page.goto('/')
+    await page.waitForFunction(() => window.sentTo)
+    await page.locator('#accountBtn').click()
+}
+
+for (const email of ['name@gma', 'name@gmail.', 'name@gmail.c', 'name@.com']) {
+    test(`Sign-in rejects ${email}`, async ({ page }) => {
+        await openSignInWithFakeSupabase(page)
+        await page.locator('#email').fill(email)
+        await page.locator('#sendLink').click()
+        expect(await page.locator('#email').evaluate(el => el.validationMessage)).not.toBe('')
+        await expect(page.locator('#sheet h3')).toHaveText('Sign in')
+        expect(await page.evaluate(() => window.sentTo)).toEqual([])
+    })
+}
+
+for (const email of ['name@gmail.com', 'first.last+tr@mail.example.co.uk']) {
+    test(`Sign-in accepts ${email}`, async ({ page }) => {
+        await openSignInWithFakeSupabase(page)
+        await page.locator('#email').fill(email)
+        await page.locator('#sendLink').click()
+        await expect(page.locator('#sheet h3')).toHaveText('Check your email')
+        expect(await page.evaluate(() => window.sentTo)).toEqual([email])
+    })
+}
+
+test('Sign-in works after correcting a rejected email', async ({ page }) => {
+    await openSignInWithFakeSupabase(page)
+    await page.locator('#email').fill('name@gma')
+    await page.locator('#sendLink').click()
+    expect(await page.locator('#email').evaluate(el => el.validationMessage)).toContain('full email address')
+    await page.locator('#email').fill('name@gmail.com')
+    await page.locator('#sendLink').click()
+    await expect(page.locator('#sheet h3')).toHaveText('Check your email')
+})

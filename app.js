@@ -420,23 +420,44 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeM
 // KAN-29: browsers accept "name@gma" as a valid email, so also require a full domain with an ending like .com.
 const EMAIL_RE = /^[^\s@]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:[a-z]{2,}|xn--[a-z0-9-]+)$/i;
 const isFullEmail = email => EMAIL_RE.test(email);
+const FULL_EMAIL_MSG = 'Please enter your full email, like you@example.com.';
+
+// Inline form errors in the app's own style, instead of the browser's pop-ups. Each field needs a matching
+// <p class="field-error" id="{field id}-error">. errors = { fieldId: message }. Returns true when there are none.
+function showFieldErrors(form, errors) {
+  form.querySelectorAll('.field-error').forEach(box => {
+    const field = $('#' + box.id.replace(/-error$/, ''));
+    box.textContent = errors[field.id] || '';
+    if (errors[field.id]) field.setAttribute('aria-invalid', 'true'); else field.removeAttribute('aria-invalid');
+  });
+  const first = form.querySelector('[aria-invalid="true"]');
+  if (first) first.focus();
+  return !first;
+}
+// Clears a field's error as soon as the person starts fixing it.
+function clearErrorOnInput(form) {
+  form.addEventListener('input', e => {
+    const box = $('#' + e.target.id + '-error');
+    if (box) { box.textContent = ''; e.target.removeAttribute('aria-invalid'); }
+  });
+}
 
 function openSignIn(reason) {
   openModal(`<h3>Sign in</h3>
     <p>${esc(reason || 'Enter your email and we\'ll send you a sign-in link. No password needed.')}</p>
-    <form class="stack" id="signinForm">
-      <input type="email" id="email" placeholder="you@example.com" required autocomplete="email">
+    <form class="stack" id="signinForm" novalidate>
+      <input type="email" id="email" placeholder="you@example.com" aria-label="Email" required autocomplete="email" aria-describedby="email-error">
+      <p class="field-error" id="email-error" aria-live="polite"></p>
       <button class="btn primary block" id="sendLink">Email me a sign-in link</button>
     </form>`);
-  $('#email').oninput = e => e.target.setCustomValidity('');
+  clearErrorOnInput($('#signinForm'));
   $('#signinForm').onsubmit = async e => {
     e.preventDefault();
     const email = $('#email').value.trim();
-    if (!isFullEmail(email)) {
-      $('#email').setCustomValidity('Enter your full email address, including the ending, like name@gmail.com.');
-      $('#email').reportValidity();
-      return;
-    }
+    const errors = {};
+    if (!email) errors.email = 'Please enter your email.';
+    else if (!isFullEmail(email)) errors.email = FULL_EMAIL_MSG;
+    if (!showFieldErrors(e.target, errors)) return;
     $('#sendLink').disabled = true; $('#sendLink').textContent = 'Sending…';
     const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
     if (error) { $('#sendLink').disabled = false; $('#sendLink').textContent = 'Email me a sign-in link'; return toast(error.message); }
@@ -484,27 +505,34 @@ function openAccount() {
 function openFeedback() {
   openModal(`<h3>Send feedback</h3>
     <p>Found a bug or have an idea? Tell us. We read every message.</p>
-    <form class="stack" id="fbForm">
+    <form class="stack" id="fbForm" novalidate>
       <select id="fbType" aria-label="Feedback type">
         <option value="bug">Something isn't working</option>
         <option value="idea">Idea or request</option>
         <option value="music">Music or station</option>
         <option value="other">Other</option>
       </select>
-      <textarea id="fbMsg" maxlength="1000" required placeholder="What happened, or what would you like to see?"></textarea>
-      <input type="email" id="fbEmail" placeholder="Email (optional, if you'd like a reply)" autocomplete="email" value="${esc(user?.email || '')}">
+      <textarea id="fbMsg" maxlength="1000" required aria-label="Your message" aria-describedby="fbMsg-error" placeholder="What happened, or what would you like to see?"></textarea>
+      <p class="field-error" id="fbMsg-error" aria-live="polite"></p>
+      <input type="email" id="fbEmail" placeholder="Email (optional, if you'd like a reply)" autocomplete="email" aria-label="Email (optional)" aria-describedby="fbEmail-error" value="${esc(user?.email || '')}">
+      <p class="field-error" id="fbEmail-error" aria-live="polite"></p>
       <button class="btn primary block" id="fbSend">Send</button>
     </form>`);
+  clearErrorOnInput($('#fbForm'));
   $('#fbForm').onsubmit = async e => {
     e.preventDefault();
     const message = $('#fbMsg').value.trim();
-    if (!message) return;
+    const fbEmail = $('#fbEmail').value.trim();
+    const errors = {};
+    if (!message) errors.fbMsg = 'Please write a message.';
+    if (fbEmail && !isFullEmail(fbEmail)) errors.fbEmail = FULL_EMAIL_MSG;
+    if (!showFieldErrors(e.target, errors)) return;
     if (!navigator.onLine) return toast("You're offline. Try again when you're connected.");
     if (!supabase) return toast("Feedback isn't available right now.");
     $('#fbSend').disabled = true; $('#fbSend').textContent = 'Sending…';
     const { error } = await supabase.from('feedback').insert({
       user_id: user?.id || null,
-      email: $('#fbEmail').value.trim() || null,
+      email: fbEmail || null,
       category: $('#fbType').value,
       message,
       station: cur?.id || null,
